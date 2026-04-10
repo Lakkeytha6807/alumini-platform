@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alumni Platform</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: #f4f4f4;
+}
+
+header {
+    background: #2c3e50;
+    color: white;
+    text-align: center;
+    padding: 15px;
+}
+
+.container {
+    max-width: 500px;
+    margin: 20px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+input, button {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+}
+
+button {
+    background: #3498db;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #2980b9;
+}
+
+.hidden { display: none; }
+
+.card {
+    background: #ecf0f1;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 6px;
+}
+
+.nav {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.nav button {
+    width: auto;
+    margin: 5px;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>🎓 Alumni Platform</h1>
+</header>
+
+<!-- REGISTER -->
+<div class="container" id="registerBox">
+    <h2>Register</h2>
+    <input id="regName" placeholder="Name">
+    <input id="regEmail" placeholder="Email">
+    <input id="regPass" type="password" placeholder="Password">
+    <button onclick="register()">Register</button>
+    <p>Already have account? <a href="#" onclick="showLogin()">Login</a></p>
+</div>
+
+<!-- LOGIN -->
+<div class="container hidden" id="loginBox">
+    <h2>Login</h2>
+    <input id="loginEmail" placeholder="Email">
+    <input id="loginPass" type="password" placeholder="Password">
+    <button onclick="login()">Login</button>
+    <p>No account? <a href="#" onclick="showRegister()">Register</a></p>
+</div>
+
+<!-- DASHBOARD -->
+<div class="container hidden" id="dashboard">
+
+    <div class="nav">
+        <button onclick="showSection('add')">Add Alumni</button>
+        <button onclick="showSection('view')">View Alumni</button>
+        <button onclick="logout()">Logout</button>
+    </div>
+
+    <h2 id="welcome"></h2>
+
+    <!-- ADD -->
+    <div id="addSection">
+        <input id="alName" placeholder="Name">
+        <input id="alBatch" placeholder="Batch">
+        <input id="alJob" placeholder="Job">
+        <button onclick="addAlumni()">Add Alumni</button>
+    </div>
+
+    <!-- VIEW -->
+    <div id="viewSection" class="hidden">
+        <input id="search" placeholder="Search by name..." onkeyup="searchAlumni()">
+        <div id="list"></div>
+    </div>
+
+</div>
+
+<script>
+
+// ===== USER AUTH =====
+function showLogin() {
+    registerBox.classList.add("hidden");
+    loginBox.classList.remove("hidden");
+}
+
+function showRegister() {
+    loginBox.classList.add("hidden");
+    registerBox.classList.remove("hidden");
+}
+
+function register() {
+    let user = {
+        name: regName.value,
+        email: regEmail.value,
+        pass: regPass.value
+    };
+
+    if(!user.name || !user.email || !user.pass){
+        alert("Fill all fields!");
+        return;
+    }
+
+    localStorage.setItem(user.email, JSON.stringify(user));
+    alert("Registered!");
+    showLogin();
+}
+
+function login() {
+    let email = loginEmail.value;
+    let pass = loginPass.value;
+
+    let user = JSON.parse(localStorage.getItem(email));
+
+    if(!user){
+        alert("User not found!");
+        return;
+    }
+
+    if(user.pass !== pass){
+        alert("Wrong password!");
+        return;
+    }
+
+    localStorage.setItem("loggedUser", user.name);
+    showDashboard(user.name);
+}
+
+function showDashboard(name) {
+    registerBox.classList.add("hidden");
+    loginBox.classList.add("hidden");
+    dashboard.classList.remove("hidden");
+    welcome.innerText = "Welcome, " + name;
+}
+
+function logout() {
+    localStorage.removeItem("loggedUser");
+    location.reload();
+}
+
+// ===== NAVIGATION =====
+function showSection(sec) {
+    addSection.classList.add("hidden");
+    viewSection.classList.add("hidden");
+
+    if(sec === "add") addSection.classList.remove("hidden");
+    if(sec === "view") {
+        viewSection.classList.remove("hidden");
+        displayAlumni();
+    }
+}
+
+// ===== ALUMNI =====
+function addAlumni() {
+    let alumni = JSON.parse(localStorage.getItem("alumniList")) || [];
+
+    let newAl = {
+        name: alName.value,
+        batch: alBatch.value,
+        job: alJob.value
+    };
+
+    if(!newAl.name || !newAl.batch || !newAl.job){
+        alert("Fill all fields!");
+        return;
+    }
+
+    alumni.push(newAl);
+    localStorage.setItem("alumniList", JSON.stringify(alumni));
+
+    alert("Alumni Added!");
+
+    alName.value = "";
+    alBatch.value = "";
+    alJob.value = "";
+}
+
+function displayAlumni() {
+    let alumni = JSON.parse(localStorage.getItem("alumniList")) || [];
+    list.innerHTML = "";
+
+    alumni.forEach(a => {
+        list.innerHTML += `
+            <div class="card">
+                <b>${a.name}</b><br>
+                Batch: ${a.batch}<br>
+                Job: ${a.job}
+            </div>
+        `;
+    });
+}
+
+// ===== SEARCH =====
+function searchAlumni() {
+    let searchVal = search.value.toLowerCase();
+    let alumni = JSON.parse(localStorage.getItem("alumniList")) || [];
+
+    list.innerHTML = "";
+
+    alumni.filter(a => a.name.toLowerCase().includes(searchVal))
+          .forEach(a => {
+        list.innerHTML += `
+            <div class="card">
+                <b>${a.name}</b><br>
+                Batch: ${a.batch}<br>
+                Job: ${a.job}
+            </div>
+        `;
+    });
+}
+
+// ===== AUTO LOGIN =====
+window.onload = function() {
+    let user = localStorage.getItem("loggedUser");
+    if(user) showDashboard(user);
+}
+
+</script>
+
+</body>
+</html>
